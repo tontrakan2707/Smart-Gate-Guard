@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ATeam | Smart Gate Guard Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;600&display=swap');
+        body { font-family: 'Prompt', sans-serif; background-color: #f8fafc; }
+        .alert-pulse { animation: pulse-red 2s infinite; }
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { box-shadow: 0 0 0 20px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+        .card-hover { transition: transform 0.2s; }
+        .card-hover:hover { transform: translateY(-5px); }
+    </style>
+</head>
+<body class="p-4 md:p-10">
+
+    <div class="max-w-6xl mx-auto">
+        <div class="bg-white p-8 rounded-3xl shadow-sm mb-8 flex flex-col md:flex-row justify-between items-center border-t-4 border-blue-600">
+            <div>
+                <h1 class="text-4xl font-extrabold text-slate-800 tracking-tight">Smart Gate Guard</h1>
+                <p class="text-slate-500 mt-2 flex items-center font-medium">
+                    <span class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-xs mr-3 uppercase tracking-wider">IoT Project</span>
+                    ATeam | Section 327F
+                </p>
+            </div>
+            <div class="mt-6 md:mt-0 text-center md:text-right">
+                <div id="connection-status" class="inline-flex items-center px-4 py-2 rounded-full bg-green-50 text-green-600 text-sm font-bold">
+                    <span class="relative flex h-3 w-3 mr-3">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
+                    </span>
+                    SYSTEM ONLINE
+                </div>
+                <p id="last-update" class="text-xs text-slate-400 mt-3 font-medium uppercase tracking-widest">กำลังดึงข้อมูลล่าสุด...</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-10">
+            
+            <div id="dist-card" class="card-hover bg-white p-8 rounded-[2rem] shadow-sm border border-slate-100 text-center">
+                <div class="bg-blue-50 w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-6 transform rotate-3">
+                    <i class="fa-solid fa-arrows-left-right text-blue-600 text-2xl"></i>
+                </div>
+                <h3 class="text-slate-400 text-xs font-bold uppercase tracking-widest mb-2">Distance (ระยะห่าง)</h3>
+                <div class="text-6xl font-black text-slate-800 mb-4"><span id="val-dist">0.00</span><small class="text-lg ml-1 text-slate-400 font-normal">cm</small></div>
+                <div id="stat-dist" class="py-2 px-6 rounded-xl text-xs font-bold bg-slate-50 text-slate-400 uppercase tracking-widest">Waiting...</div>
+            </div>
+
+            <div id="vib-card" class="card-hover bg-white p-8 rounded-[2rem] shadow-sm border border-slate-100 text-center">
+                <div class="bg-indigo-50 w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-6 transform -rotate-3">
+                    <i class="fa-solid fa-wave-square text-indigo-600 text-2xl"></i>
+                </div>
+                <h3 class="text-slate-400 text-xs font-bold uppercase tracking-widest mb-2">Vibration (แรงสั่น)</h3>
+                <div class="text-6xl font-black text-slate-800 mb-4"><span id="val-vib">0.00</span><small class="text-lg ml-1 text-slate-400 font-normal">m/s²</small></div>
+                <div id="stat-vib" class="py-2 px-6 rounded-xl text-xs font-bold bg-slate-50 text-slate-400 uppercase tracking-widest">Normal</div>
+            </div>
+
+            <div id="alert-card" class="card-hover bg-white p-8 rounded-[2rem] shadow-sm border border-slate-100 flex flex-col items-center justify-center transition-all duration-500">
+                <div id="alert-icon" class="bg-slate-50 w-24 h-24 rounded-full flex items-center justify-center mb-6 transition-all">
+                    <i class="fa-solid fa-shield-check text-slate-300 text-4xl"></i>
+                </div>
+                <h3 class="text-slate-400 text-xs font-bold uppercase tracking-widest mb-2">Security Status</h3>
+                <div id="alert-text" class="text-2xl font-black text-slate-300 uppercase tracking-tighter">Secure</div>
+            </div>
+
+        </div>
+
+        <div class="bg-slate-900 p-8 rounded-[2rem] shadow-xl text-white relative overflow-hidden">
+            <div class="relative z-10">
+                <div class="flex items-center mb-4">
+                    <div class="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center mr-3">
+                        <i class="fa-solid fa-microchip text-sm"></i>
+                    </div>
+                    <h4 class="font-bold text-lg">Edge Computing & Cloud Integration</h4>
+                </div>
+                <p class="text-slate-400 text-sm max-w-2xl leading-relaxed">
+                    ข้อมูลนี้ถูกวิเคราะห์เบื้องต้นที่ <span class="text-blue-400">ESP32 (Edge Device)</span> โดยใช้เซนเซอร์ MPU6050 และ HC-SR04 
+                    ก่อนจะส่งผ่านโปรโตคอล HTTPS POST ไปยัง <span class="text-blue-400">Google Cloud Engine</span> เพื่อจัดเก็บและประมวลผลการแจ้งเตือนแบบ Real-time
+                </p>
+            </div>
+            <i class="fa-solid fa-server absolute right-[-20px] bottom-[-20px] text-slate-800 text-9xl opacity-20"></i>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. SCRIPT URL ของกลุ่ม ATeam ---
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz4SX7PvzXqOjld1AMglTsz0_4-SP105vZglp7ouCjgya30fAabKrL-qA1uQpHnyQoE/exec";
+
+        async function fetchData() {
+            try {
+                const response = await fetch(SCRIPT_URL);
+                if (!response.ok) throw new Error('Network response was not ok');
+                const data = await response.json();
+                updateUI(data);
+                
+                document.getElementById('connection-status').className = "inline-flex items-center px-4 py-2 rounded-full bg-green-50 text-green-600 text-sm font-bold";
+                document.getElementById('connection-status').innerHTML = '<span class="relative flex h-3 w-3 mr-3"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span><span class="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span></span> SYSTEM ONLINE';
+            } catch (error) {
+                console.error("Fetch error:", error);
+                document.getElementById('connection-status').className = "inline-flex items-center px-4 py-2 rounded-full bg-red-50 text-red-600 text-sm font-bold";
+                document.getElementById('connection-status').innerHTML = '<i class="fa-solid fa-circle-exclamation mr-3"></i> CONNECTION LOST';
+            }
+        }
+
+        function updateUI(data) {
+            // อัปเดตตัวเลข
+            document.getElementById('val-dist').innerText = parseFloat(data.distance).toFixed(1);
+            document.getElementById('val-vib').innerText = parseFloat(data.vibration).toFixed(2);
+            document.getElementById('last-update').innerText = "อัปเดตล่าสุด: " + new Date(data.timestamp).toLocaleTimeString('th-TH');
+
+            // จัดการบัตรระยะทาง (Distance)
+            const statDist = document.getElementById('stat-dist');
+            if (data.status === "Detected") {
+                statDist.innerText = "🛑 OBJECT DETECTED";
+                statDist.className = "py-2 px-6 rounded-xl text-xs font-bold bg-amber-100 text-amber-600 uppercase tracking-widest";
+            } else {
+                statDist.innerText = "✅ AREA CLEAR";
+                statDist.className = "py-2 px-6 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-500 uppercase tracking-widest";
+            }
+
+            // จัดการบัตรความปลอดภัย (Security Alert)
+            const alertCard = document.getElementById('alert-card');
+            const alertIcon = document.getElementById('alert-icon');
+            const alertText = document.getElementById('alert-text');
+
+            // ตรวจสอบทั้งจาก data.alert (คอลัมน์ 5) และความแรงสั่นสะเทือนจริง
+            if (data.alert !== "-" && data.alert !== undefined || Math.abs(data.vibration) > 5.0) {
+                alertCard.classList.add('alert-pulse', 'bg-red-50', 'border-red-500');
+                alertIcon.className = "bg-red-600 w-24 h-24 rounded-full flex items-center justify-center mb-6 shadow-lg shadow-red-200 transition-all";
+                alertIcon.innerHTML = '<i class="fa-solid fa-radiation text-white text-4xl animate-spin-slow"></i>';
+                alertText.innerText = "🚨 SECURITY BREACH";
+                alertText.className = "text-2xl font-black text-red-600 uppercase tracking-tighter";
+                
+                document.getElementById('stat-vib').innerText = "⚠️ ANOMALY DETECTED";
+                document.getElementById('stat-vib').className = "py-2 px-6 rounded-xl text-xs font-bold bg-red-100 text-red-600 uppercase tracking-widest";
+            } else {
+                alertCard.classList.remove('alert-pulse', 'bg-red-50', 'border-red-500');
+                alertIcon.className = "bg-green-100 w-24 h-24 rounded-full flex items-center justify-center mb-6 transition-all";
+                alertIcon.innerHTML = '<i class="fa-solid fa-shield-check text-green-600 text-4xl"></i>';
+                alertText.innerText = "SECURE";
+                alertText.className = "text-2xl font-black text-green-600 uppercase tracking-tighter";
+                
+                document.getElementById('stat-vib').innerText = "NORMAL";
+                document.getElementById('stat-vib').className = "py-2 px-6 rounded-xl text-xs font-bold bg-slate-50 text-slate-400 uppercase tracking-widest";
+            }
+        }
+
+        // รีเฟรชทุก 4 วินาที (เร็วขึ้นนิดหน่อยเพื่อให้ดู Real-time)
+        setInterval(fetchData, 4000);
+        fetchData();
+    </script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+function doPost(e) {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheets()[0];
+    var data = JSON.parse(e.postData.contents);
+    
+    var distance = data.distance;
+    var vibration = data.vibration;
+    var systemStatus = (distance < 50) ? "Detected" : "Clear";
+    var securityAlert = (Math.abs(vibration) > 5.0) ? "🚨 VIBRATION ALERT!" : "-";
+    
+    sheet.appendRow([new Date(), distance, vibration, systemStatus, securityAlert]);
+    
+    if (securityAlert !== "-") {
+      try {
+        var myEmail = Session.getEffectiveUser().getEmail(); 
+        var subject = "🚨 Smart Gate Guard: พบการงัดแงะ!";
+        var message = "แรงสั่นสะเทือน: " + vibration + " m/s^2\nเวลา: " + new Date().toLocaleString();
+        MailApp.sendEmail(myEmail, subject, message);
+      } catch (emailError) {
+        sheet.getRange(sheet.getLastRow(), 6).setValue("Email Error: " + emailError);
+      }
+    }
+    
+    return ContentService.createTextOutput("Success").setMimeType(ContentService.MimeType.TEXT);
+  } catch (f) {
+    return ContentService.createTextOutput("Error: " + f).setMimeType(ContentService.MimeType.TEXT);
+  }
+}
+
+function doGet(e) {
+
+  try {
+
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    var sheet = ss.getSheets()[0];
+
+    var data = sheet.getDataRange().getValues();
+
+    if (data.length > 1) {
+
+      var lastRow = data[data.length - 1];
+
+      var result = {
+
+        "timestamp": lastRow[0],
+
+        "distance": lastRow[1],
+
+        "vibration": lastRow[2],
+
+        "status": lastRow[3],
+
+        "Security Alert" : lastRow[4]
+
+      };
+
+      return ContentService.createTextOutput(JSON.stringify(result))
+
+        .setMimeType(ContentService.MimeType.JSON);
+
+    } else {
+
+      return ContentService.createTextOutput("No data found").setMimeType(ContentService.MimeType.TEXT);
+
+    }
+
+  } catch (f) {
+
+    return ContentService.createTextOutput("Error: " + f).setMimeType(ContentService.MimeType.TEXT);
+
+  }
+
+}
+ 
